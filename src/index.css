@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-poppins text-text_primary antialiased bg-background;
+    /* Base background if needed, specific backgrounds applied per page */
+  }
+}
+
+@layer components {
+  /* Glassmorphism primitives */
+  .glass-panel {
+    @apply bg-surface backdrop-blur-[12px] border border-white/40 shadow-card rounded-xl;
+  }
+  
+  .glass-panel-hover {
+    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated hover:shadow-glow;
+  }
+
+  /* Beautiful scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-primary/50 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary;
+  }
+}

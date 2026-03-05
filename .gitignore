@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*
+.vercel
+.wrangler
+build
+.firebase
+.DS_Store
+*.log
+test_*.js

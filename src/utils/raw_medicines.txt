@@ -1,0 +1,508 @@
+Paracetamol
+Ibuprofen
+Aspirin
+Diclofenac
+Aceclofenac
+Naproxen
+Indomethacin
+Ketorolac
+Piroxicam
+Lornoxicam
+Etoricoxib
+Celecoxib
+Mefenamic acid
+Nimesulide
+Tramadol
+Tapentadol
+Codeine
+Morphine (oral)
+Oxycodone
+Buprenorphine
+Paracetamol + Ibuprofen
+Paracetamol + Tramadol
+Diclofenac + Paracetamol
+Aceclofenac + Paracetamol
+Ibuprofen + Paracetamol
+Aspirin + Clopidogrel
+Paracetamol + Caffeine
+Ketoprofen
+Dexketoprofen
+Nabumetone
+Sulindac
+Diflunisal
+Phenylbutazone
+Flurbiprofen
+Tiaprofenic acid
+Meloxicam
+Tenoxicam
+Dexibuprofen
+Salsalate
+Etodolac
+Acemetacin
+Bromfenac
+Lumiracoxib
+Rofecoxib
+Valdecoxib
+Choline salicylate
+Benorylate
+Morniflumate
+Nefopam
+Paracetamol SR
+🤧 51–100: Cold, Cough & Allergy
+Cetirizine
+Levocetirizine
+Loratadine
+Desloratadine
+Fexofenadine
+Diphenhydramine
+Chlorpheniramine
+Hydroxyzine
+Promethazine
+Cyproheptadine
+Montelukast
+Phenylephrine
+Pseudoephedrine
+Dextromethorphan
+Ambroxol
+Bromhexine
+Guaifenesin
+Noscapine
+Codeine cough tablets
+Levodropropizine
+Oxymetazoline (oral form rare)
+Triprolidine
+Dimenhydrinate
+Meclizine
+Betahistine
+Cinnarizine
+Flunarizine
+Azelastine
+Ebastine
+Rupatadine
+Bilastine
+Mizolastine
+Ketotifen
+Theophylline
+Acebrophylline
+Salbutamol tablets
+Terbutaline
+Formoterol oral
+Bambuterol
+Doxofylline
+Montelukast + Levocetirizine
+Ambroxol + Guaifenesin
+Bromhexine + Terbutaline
+Dextromethorphan + CPM
+Phenylephrine + CPM
+Chlorpheniramine + Phenylephrine
+Cetirizine + Montelukast
+Fexofenadine + Montelukast
+Loratadine + Pseudoephedrine
+Levocetirizine + Phenylephrine
+🦠 101–180: Antibiotics
+Amoxicillin
+Amoxicillin + Clavulanate
+Ampicillin
+Penicillin V
+Cloxacillin
+Dicloxacillin
+Piperacillin (oral rare)
+Azithromycin
+Clarithromycin
+Erythromycin
+Roxithromycin
+Spiramycin
+Ciprofloxacin
+Levofloxacin
+Ofloxacin
+Norfloxacin
+Moxifloxacin
+Gemifloxacin
+Doxycycline
+Tetracycline
+Minocycline
+Tigecycline (oral rare)
+Metronidazole
+Tinidazole
+Secnidazole
+Ornidazole
+Cefixime
+Cefpodoxime
+Cefuroxime
+Cefaclor
+Cefalexin
+Cefadroxil
+Cefdinir
+Cefditoren
+Linezolid
+Clindamycin
+Vancomycin (oral)
+Teicoplanin
+Rifampicin
+Isoniazid
+Pyrazinamide
+Ethambutol
+Co-trimoxazole
+Sulfadiazine
+Sulfasalazine
+Dapsone
+Fosfomycin
+Nitrofurantoin
+Fidaxomicin
+Chloramphenicol
+Thiamphenicol
+Spectinomycin
+Colistin
+Polymyxin B
+Amikacin (oral rare)
+Gentamicin (oral rare)
+Streptomycin
+Tobramycin
+Cefepime
+Ceftriaxone oral equivalent
+Cefoperazone
+Cefotaxime oral
+Meropenem oral form rare
+Imipenem oral
+Ertapenem oral
+Doripenem oral
+Aztreonam oral
+Clavulanic acid combos
+Piperacillin + Tazobactam oral
+Cefixime + Clavulanate
+Ofloxacin + Ornidazole
+Ciprofloxacin + Tinidazole
+Norfloxacin + Tinidazole
+Levofloxacin + Ornidazole
+Azithromycin + Cefixime
+Amoxicillin + Metronidazole
+Doxycycline + Rifampicin
+Linezolid + Cefixime
+Clindamycin + Tinidazole
+Cefpodoxime + Ofloxacin
+🧠 181–240: Neurology & Psychiatry
+Diazepam
+Alprazolam
+Lorazepam
+Clonazepam
+Midazolam
+Chlordiazepoxide
+Oxazepam
+Buspirone
+Zolpidem
+Zopiclone
+Eszopiclone
+Melatonin
+Fluoxetine
+Sertraline
+Paroxetine
+Escitalopram
+Citalopram
+Fluvoxamine
+Amitriptyline
+Nortriptyline
+Imipramine
+Clomipramine
+Venlafaxine
+Desvenlafaxine
+Duloxetine
+Bupropion
+Mirtazapine
+Trazodone
+Lithium carbonate
+Valproate
+Carbamazepine
+Oxcarbazepine
+Phenytoin
+Levetiracetam
+Topiramate
+Lamotrigine
+Gabapentin
+Pregabalin
+Haloperidol
+Chlorpromazine
+Trifluoperazine
+Risperidone
+Olanzapine
+Quetiapine
+Clozapine
+Aripiprazole
+Ziprasidone
+Lurasidone
+Donepezil
+Rivastigmine
+Memantine
+Propranolol (migraine)
+Sumatriptan
+Rizatriptan
+Zolmitriptan
+Naratriptan
+Eletriptan
+Ergotamine
+Caffeine + Ergotamine
+Betahistine
+❤️ 241–300: Heart & BP
+Amlodipine
+Nifedipine
+Felodipine
+Lercanidipine
+Cilnidipine
+Verapamil
+Diltiazem
+Telmisartan
+Losartan
+Valsartan
+Olmesartan
+Irbesartan
+Candesartan
+Enalapril
+Ramipril
+Lisinopril
+Perindopril
+Captopril
+Atenolol
+Metoprolol
+Propranolol
+Bisoprolol
+Nebivolol
+Carvedilol
+Hydrochlorothiazide
+Chlorthalidone
+Indapamide
+Furosemide
+Torsemide
+Spironolactone
+Eplerenone
+Digoxin
+Ivabradine
+Ranolazine
+Nicorandil
+Nitroglycerin
+Isosorbide dinitrate
+Isosorbide mononitrate
+Aspirin low dose
+Clopidogrel
+Prasugrel
+Ticagrelor
+Warfarin
+Dabigatran
+Apixaban
+Rivaroxaban
+Edoxaban
+Atorvastatin
+Rosuvastatin
+Simvastatin
+Pravastatin
+Fluvastatin
+Ezetimibe
+Fenofibrate
+Gemfibrozil
+Omega-3 fatty acids
+Niacin
+Amlodipine + Atenolol
+Telmisartan + HCTZ
+Losartan + Amlodipine
+🩸 301–350: Diabetes
+Metformin
+Glimepiride
+Glibenclamide
+Gliclazide
+Pioglitazone
+Rosiglitazone
+Sitagliptin
+Vildagliptin
+Linagliptin
+Saxagliptin
+Alogliptin
+Teneligliptin
+Acarbose
+Voglibose
+Miglitol
+Repaglinide
+Nateglinide
+Dapagliflozin
+Empagliflozin
+Canagliflozin
+Ertugliflozin
+Metformin + Glimepiride
+Metformin + Sitagliptin
+Metformin + Vildagliptin
+Metformin + Linagliptin
+Metformin + Pioglitazone
+Metformin + Dapagliflozin
+Glimepiride + Pioglitazone
+Insulin tablets (research stage)
+Bromocriptine (diabetes use)
+Colesevelam
+Metformin SR
+Glimepiride + Metformin SR
+Teneligliptin + Metformin
+Sitagliptin + Metformin
+Vildagliptin + Metformin
+Saxagliptin + Metformin
+Linagliptin + Metformin
+Pioglitazone + Metformin
+Dapagliflozin + Metformin
+Empagliflozin + Metformin
+Canagliflozin + Metformin
+Repaglinide + Metformin
+Voglibose + Metformin
+Acarbose + Metformin
+Miglitol + Metformin
+Triple therapy combos
+Quadruple therapy combos
+GLP-1 oral agents
+Semaglutide oral
+🍽️ 351–400: Gastrointestinal
+Pantoprazole
+Omeprazole
+Rabeprazole
+Esomeprazole
+Lansoprazole
+Dexlansoprazole
+Ranitidine
+Famotidine
+Nizatidine
+Cimetidine
+Domperidone
+Metoclopramide
+Ondansetron
+Granisetron
+Palonosetron
+Loperamide
+Diphenoxylate
+Racecadotril
+Bismuth subsalicylate
+Simethicone
+Activated charcoal
+Sucralfate
+Misoprostol
+Lactulose
+Polyethylene glycol
+Senna
+Bisacodyl
+Magnesium hydroxide
+Aluminium hydroxide
+ORS tablets
+Pancreatin
+Ursodeoxycholic acid
+Mesalamine
+Sulfasalazine
+Budesonide oral
+Prednisolone
+Hyoscine butylbromide
+Dicyclomine
+Mebeverine
+Trimebutine
+Rifaximin
+Norfloxacin (GI use)
+Metronidazole (GI)
+Tinidazole (GI)
+Probiotics tablets
+Prebiotics tablets
+Zinc tablets
+ORS + Zinc
+PPI + Domperidone
+PPI + Levosulpiride
+🧴 401–450: Vitamins, Hormones & Others
+Vitamin C
+Vitamin D3
+Vitamin A
+Vitamin E
+Vitamin K
+Vitamin B1
+Vitamin B6
+Vitamin B12
+Folic acid
+Iron tablets
+Calcium carbonate
+Calcium citrate
+Zinc sulfate
+Magnesium supplements
+Multivitamins
+Biotin
+Collagen tablets
+Levothyroxine
+Carbimazole
+Propylthiouracil
+Prednisolone
+Dexamethasone
+Hydrocortisone
+Betamethasone oral
+Norethisterone
+Medroxyprogesterone
+Estradiol
+Oral contraceptive pills
+Clomiphene
+Letrozole
+Sildenafil
+Tadalafil
+Finasteride
+Dutasteride
+Tamsulosin
+Alfuzosin
+Oxybutynin
+Tolterodine
+Mirabegron
+Desmopressin
+Tranexamic acid
+Methotrexate
+Hydroxychloroquine
+Sulfasalazine
+Leflunomide
+Azathioprine
+Cyclosporine
+Tacrolimus oral
+Mycophenolate
+Allopurinol
+🦠 451–500: Miscellaneous & Specialized
+Febuxostat
+Colchicine
+Probenecid
+Acetazolamide
+Methazolamide
+Mannitol tablets
+Piracetam
+Citicoline
+Nicergoline
+Pentoxifylline
+Trimetazidine
+Ivabradine
+L-Carnitine
+Coenzyme Q10
+Meloxicam + Paracetamol
+Diclofenac + Serratiopeptidase
+Serratiopeptidase
+Trypsin + Chymotrypsin
+Alpha lipoic acid
+Mecobalamin
+Gabapentin + Mecobalamin
+Pregabalin + Mecobalamin
+Fluconazole
+Itraconazole
+Ketoconazole
+Terbinafine
+Acyclovir
+Valacyclovir
+Oseltamivir
+Favipiravir
+Albendazole
+Mebendazole
+Ivermectin
+Praziquantel
+Diethylcarbamazine
+Artemisinin combos
+Chloroquine
+Hydroxychloroquine
+Primaquine
+Mefloquine
+Atovaquone
+Proguanil
+Rifampicin combos
+Anti-TB combos
+Oral rehydration salts
+Zinc + ORS
+Electrolyte tablets
+Probiotic + Zinc
+Multivitamin + Mineral
+General health supplements
