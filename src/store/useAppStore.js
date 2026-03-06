@@ -99,6 +99,9 @@ export const useAppStore = create(
                 try {
                     const { createUserWithEmailAndPassword } = await import('firebase/auth');
                     const { auth } = await import('../lib/firebase');
+
+                    if (!auth) throw new Error("Firebase Authentication is unavailable. Please check your Netlify environment variables.");
+
                     const dummyEmail = `${username.toLowerCase()}@medicareapp.local`;
                     const userCredential = await createUserWithEmailAndPassword(auth, dummyEmail, password);
 
@@ -126,6 +129,9 @@ export const useAppStore = create(
                 try {
                     const { signInWithEmailAndPassword } = await import('firebase/auth');
                     const { auth } = await import('../lib/firebase');
+
+                    if (!auth) throw new Error("Firebase Authentication is unavailable. Please check your Netlify environment variables.");
+
                     const dummyEmail = `${username.toLowerCase()}@medicareapp.local`;
                     const userCredential = await signInWithEmailAndPassword(auth, dummyEmail, password);
 
@@ -146,6 +152,9 @@ export const useAppStore = create(
                 try {
                     const { signInWithPopup } = await import('firebase/auth');
                     const { auth, googleProvider } = await import('../lib/firebase');
+
+                    if (!auth) throw new Error("Firebase Authentication is unavailable. Please check your Netlify environment variables.");
+
                     const userCredential = await signInWithPopup(auth, googleProvider);
                     const extractedUserName = userCredential.user.displayName || userCredential.user.email.split('@')[0];
                     set({
