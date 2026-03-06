@@ -39,8 +39,10 @@ try {
     app = initializeApp(firebaseConfig);
     database = getDatabase(app);
     auth = getAuth(app);
-    setPersistence(auth, browserLocalPersistence)
-        .catch((error) => console.error("Auth persistence error:", error));
+    if (auth) {
+        setPersistence(auth, browserLocalPersistence)
+            .catch((error) => console.error("Auth persistence error:", error));
+    }
     googleProvider = new GoogleAuthProvider();
     messaging = getMessaging(app);
 } catch (error) {
