@@ -134,8 +134,8 @@ const ConsumerDashboard = () => {
     const markTaken = useAppStore(state => state.markTaken);
     const markMissed = useAppStore(state => state.markMissed);
     const lang = useAppStore(state => state.language);
-    // Get notifications applicable to consumer and the recent popup ones
-    const notifications = useAppStore(state => state.notifications).filter(n => n.roleTarget === 'consumer' || n.roleTarget === 'both');
+    // Get notifications from the store (which are now synced via Firebase)
+    const notifications = useAppStore(state => state.notifications);
 
     const [showAI, setShowAI] = useState(false);
     const [selectedDrug, setSelectedDrug] = useState(null);
@@ -260,20 +260,31 @@ const ConsumerDashboard = () => {
                 if (diffMs >= 0 && diffMs < 24 * 60 * 60 * 1000) {
                     if (!notifiedMedsRef.current.has(med.id)) {
                         notifiedMedsRef.current.set(med.id, nowMs);
-                        addNotification({
-                            roleTarget: 'both',
-                            type: 'medicine_time',
-                            message: lang === 'en'
-                                ? `Reminder: Please take ${med.name} - ${med.dosage}`
-                                : `రిమైండర్: దయచేసి ${med.name} వేసుకోండి - ${med.dosage}`
-                        });
+
+                        // Check if a notification for this medicine at this time already exists in the synced notifications
+                        const alreadyNotified = notifications.some(n =>
+                            n.type === 'medicine_time' &&
+                            n.medId === med.id &&
+                            Math.abs(n.timestamp - nowMs) < 60000 // within 1 minute
+                        );
+
+                        if (!alreadyNotified) {
+                            addNotification({
+                                roleTarget: 'both',
+                                type: 'medicine_time',
+                                medId: med.id, // Keep track of which med this is for
+                                message: lang === 'en'
+                                    ? `Reminder: Please take ${med.name} - ${med.dosage}`
+                                    : `రిమైండర్: దయచేసి ${med.name} వేసుకోండి - ${med.dosage}`
+                            });
+                        }
                     }
                 }
             });
         }, 1000); // Check every 1 second exactly
 
         return () => clearInterval(timeChecker);
-    }, [pendingMeds, addNotification, lang]);
+    }, [pendingMeds, addNotification, lang, notifications]);
 
     // ─── Alarm action handlers ────────────────────────────────────────────────
     const handleAlarmTaken = () => {

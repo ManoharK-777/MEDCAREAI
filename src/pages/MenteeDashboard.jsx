@@ -39,7 +39,7 @@ const MenteeDashboard = () => {
     const activePairingId = useAppStore(state => state.activePairingId);
     const addNotification = useAppStore(state => state.addNotification);
     const notifiedMedsRef = React.useRef(new Map());
-    const notifications = useAppStore(state => state.notifications).filter(n => n.roleTarget === 'mentee' || n.roleTarget === 'both');
+    const notifications = useAppStore(state => state.notifications);
 
     const userAge = useAppStore(state => state.userAge);
     const [showAI, setShowAI] = useState(false);
@@ -169,12 +169,23 @@ const MenteeDashboard = () => {
                 if (diffMs >= 0 && diffMs < 24 * 60 * 60 * 1000) {
                     const lastNotified = notifiedMedsRef.current.get(med.id) || 0;
                     if (nowMs - lastNotified > 2 * 60 * 1000) {
-                        notifiedMedsRef.current.set(med.id, nowMs);
-                        addNotification({
-                            roleTarget: 'both',
-                            type: 'medicine_time',
-                            message: lang === 'en' ? `Snooze Reminder: Consumer must take ${med.name} - ${med.dosage}` : `రిమైండర్: ${med.name} వేసుకోండి - ${med.dosage}`
-                        });
+
+                        // Check if a notification for this medicine at this time already exists in the synced notifications
+                        const alreadyNotified = notifications.some(n =>
+                            n.type === 'medicine_time' &&
+                            n.medId === med.id &&
+                            Math.abs(n.timestamp - nowMs) < 60000 // within 1 minute
+                        );
+
+                        if (!alreadyNotified) {
+                            notifiedMedsRef.current.set(med.id, nowMs);
+                            addNotification({
+                                roleTarget: 'both',
+                                type: 'medicine_time',
+                                medId: med.id,
+                                message: lang === 'en' ? `Snooze Reminder: Consumer must take ${med.name} - ${med.dosage}` : `రిమైండర్: ${med.name} వేసుకోండి - ${med.dosage}`
+                            });
+                        }
                     }
                 }
             });

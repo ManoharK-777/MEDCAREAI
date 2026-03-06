@@ -1,5 +1,9 @@
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const srcPath = path.join(__dirname, 'raw_medicines.txt');
 const destPath = path.join(__dirname, 'medicineDatabase.js');
@@ -21,3 +25,4 @@ export const additionalMedicineList = ${JSON.stringify(uniqueMedicines, null, 2)
 
 fs.appendFileSync(destPath, exportStr);
 console.log('Done appending to medicineDatabase.js');
+

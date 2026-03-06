@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    allowedHosts: true
+    host: true, // Listen on all network interfaces
+    allowedHosts: true, // Allow tunnel URLs
+    cors: true // Prevent CORS issues from tunnels
   }
 })

@@ -67,11 +67,8 @@ const calculateAdherence = (history, currentMedicines) => {
 };
 
 // Mock initial data
-const initialMedicines = [
-    { id: 1, name: 'Lisinopril', time: '08:00 AM', dosage: '10mg', frequency: 'Daily', status: 'pending', missedCount: 0 },
-    { id: 2, name: 'Metformin', time: '12:00 PM', dosage: '500mg', frequency: 'Twice Daily', status: 'pending', missedCount: 0 },
-    { id: 3, name: 'Paracetamol', time: '08:00 PM', dosage: '500mg', frequency: 'Daily', status: 'missed', missedCount: 3 },
-];
+// Mock initial data - now empty for production
+const initialMedicines = [];
 
 export const useAppStore = create(
     persist(
@@ -93,6 +90,7 @@ export const useAppStore = create(
             authUnsubscribe: null,
             medsUnsubscribe: null,
             historyUnsubscribe: null,
+            notifUnsubscribe: null,
 
             // Actions
             disconnectPairing: () => set({ isConnected: false, activePairingId: null }),
@@ -104,6 +102,7 @@ export const useAppStore = create(
                     const dummyEmail = `${username.toLowerCase()}@medicareapp.local`;
                     const userCredential = await createUserWithEmailAndPassword(auth, dummyEmail, password);
 
+                    if (!database) throw new Error("Firebase Database not initialized. Check environment variables.");
                     const userRef = ref(database, `users/${userCredential.user.uid}`);
                     await firebaseSet(userRef, {
                         username: username,
@@ -170,11 +169,14 @@ export const useAppStore = create(
                     // Cleanup active Firebase listeners
                     if (state.medsUnsubscribe) state.medsUnsubscribe();
                     if (state.historyUnsubscribe) state.historyUnsubscribe();
-                    if (state.isConnected && state.activePairingId) {
+                    if (state.notifUnsubscribe) state.notifUnsubscribe();
+                    if (state.isConnected && state.activePairingId && database) {
                         const medsRef = ref(database, `pairings/${state.activePairingId}/medicines`);
                         const historyRef = ref(database, `pairings/${state.activePairingId}/medicineHistory`);
+                        const notifRef = ref(database, `pairings/${state.activePairingId}/notifications`);
                         off(medsRef);
                         off(historyRef);
+                        off(notifRef);
                     }
 
                     const { signOut } = await import('firebase/auth');
@@ -189,7 +191,8 @@ export const useAppStore = create(
                         medicines: [],
                         medicineHistory: [],
                         medsUnsubscribe: null,
-                        historyUnsubscribe: null
+                        historyUnsubscribe: null,
+                        notifUnsubscribe: null
                     });
                 } catch (e) {
                     console.error(e);
@@ -229,7 +232,7 @@ export const useAppStore = create(
                 if (!username) return;
 
                 // Only sync personal medicines if NOT connected via pairing
-                if (!state.isConnected) {
+                if (!state.isConnected && database) {
                     const userMedsRef = ref(database, `users/${username}/medicines`);
                     const unsubMeds = onValue(userMedsRef, (snapshot) => {
                         const data = snapshot.val();
@@ -252,7 +255,21 @@ export const useAppStore = create(
                         }
                     });
 
-                    set({ medsUnsubscribe: unsubMeds, historyUnsubscribe: unsubHistory });
+                    // Sync notifications for personal use
+                    const userNotifRef = ref(database, `users/${username}/notifications`);
+                    const unsubNotif = onValue(userNotifRef, (snapshot) => {
+                        const data = snapshot.val();
+                        if (data) {
+                            const notifArray = Object.keys(data).map(key => ({ ...data[key], firebaseKey: key }));
+                            // Sort by timestamp descending
+                            notifArray.sort((a, b) => b.timestamp - a.timestamp);
+                            set({ notifications: notifArray });
+                        } else {
+                            set({ notifications: [] });
+                        }
+                    });
+
+                    set({ medsUnsubscribe: unsubMeds, historyUnsubscribe: unsubHistory, notifUnsubscribe: unsubNotif });
                 }
             },
             // ───────────────────────────────────────────────────────────────────────────────
@@ -260,7 +277,7 @@ export const useAppStore = create(
             // Re-attach listeners when app loads if user is persisted as connected
             initializeConnection: () => {
                 const state = getStore();
-                if (state.isConnected && state.activePairingId) {
+                if (state.isConnected && state.activePairingId && database) {
                     const medsRef = ref(database, `pairings/${state.activePairingId}/medicines`);
                     onValue(medsRef, (snapshot) => {
                         const data = snapshot.val();
@@ -284,11 +301,23 @@ export const useAppStore = create(
                             set({ medicineHistory: historyArray, adherence: calculateAdherence(historyArray, getStore().medicines) });
                         }
                     });
+
+                    // Load syncing notifications
+                    const notifRef = ref(database, `pairings/${state.activePairingId}/notifications`);
+                    onValue(notifRef, (snapshot) => {
+                        const notifData = snapshot.val();
+                        if (notifData) {
+                            const notifArray = Object.keys(notifData).map(key => ({ ...notifData[key], firebaseKey: key }));
+                            notifArray.sort((a, b) => b.timestamp - a.timestamp);
+                            set({ notifications: notifArray });
+                        }
+                    });
                 }
             },
 
             // Firebase Syncing logic
             setPairingCode: (code) => {
+                if (!database) return;
                 set({ activePairingId: code, isConnected: true });
 
                 const medsRef = ref(database, `pairings/${code}/medicines`);
@@ -313,6 +342,16 @@ export const useAppStore = create(
                         set({ medicineHistory: historyArray, adherence: calculateAdherence(historyArray, getStore().medicines) });
                     }
                 });
+
+                const notifRef = ref(database, `pairings/${code}/notifications`);
+                onValue(notifRef, (snapshot) => {
+                    const notifData = snapshot.val();
+                    if (notifData) {
+                        const notifArray = Object.keys(notifData).map(key => ({ ...notifData[key], firebaseKey: key }));
+                        notifArray.sort((a, b) => b.timestamp - a.timestamp);
+                        set({ notifications: notifArray });
+                    }
+                });
             },
 
             addMedicine: async (med) => {
@@ -321,10 +360,10 @@ export const useAppStore = create(
                 const generatedId = Date.now() + Math.floor(Math.random() * 10000);
                 const newMed = { ...med, id: generatedId, status: 'pending', missedCount: 0 };
 
-                if (isConnected && activePairingId) {
+                if (isConnected && activePairingId && database) {
                     const medsRef = ref(database, `pairings/${activePairingId}/medicines`);
                     await firebaseSet(push(medsRef), newMed);
-                } else if (userName) {
+                } else if (userName && database) {
                     // Sync to personal user database if logged in but unpaired
                     const userMedsRef = ref(database, `users/${userName}/medicines`);
                     await firebaseSet(push(userMedsRef), newMed);
@@ -346,12 +385,12 @@ export const useAppStore = create(
                 const newHistory = [historyEvent, ...(state.medicineHistory || [])].slice(0, 1000);
                 const newAdherence = calculateAdherence(newHistory, state.medicines);
 
-                if (state.isConnected && state.activePairingId && medToUpdate.firebaseKey) {
+                if (state.isConnected && state.activePairingId && medToUpdate.firebaseKey && database) {
                     const medRef = ref(database, `pairings/${state.activePairingId}/medicines/${medToUpdate.firebaseKey}`);
                     await firebaseSet(medRef, nextMed);
                     const historyListRef = ref(database, `pairings/${state.activePairingId}/medicineHistory`);
                     await firebaseSet(push(historyListRef), historyEvent);
-                } else if (state.userName && medToUpdate.firebaseKey) {
+                } else if (state.userName && medToUpdate.firebaseKey && database) {
                     const userMedRef = ref(database, `users/${state.userName}/medicines/${medToUpdate.firebaseKey}`);
                     await firebaseSet(userMedRef, nextMed);
                     const userHistoryListRef = ref(database, `users/${state.userName}/medicineHistory`);
@@ -383,11 +422,12 @@ export const useAppStore = create(
                 // Skip if AI suggests, or if we have reached 3 consecutive misses
                 const shouldSkip = newTime === 'SKIP' || newMissedCount >= 3;
 
-                const updatedMed = { ...medToUpdate, status: 'missed', missedCount: newMissedCount };
-
-                let targetMed = updatedMed;
+                let targetMed;
                 if (!shouldSkip) {
                     targetMed = { ...medToUpdate, id: Date.now(), time: newTime, status: 'pending', missedCount: newMissedCount };
+                } else {
+                    const nextRegularTime = calculateNextDose(medToUpdate.time, medToUpdate.frequency, medToUpdate.specificDay);
+                    targetMed = { ...medToUpdate, id: Date.now(), time: nextRegularTime, status: 'pending', missedCount: 0 };
                 }
 
                 const historyEvent = { id: Date.now(), medId: medToUpdate.id, medName: medToUpdate.name, status: 'missed', timestamp: Date.now() };
@@ -395,13 +435,13 @@ export const useAppStore = create(
                 const newAdherence = calculateAdherence(newHistory, state.medicines);
 
 
-                if (state.isConnected && state.activePairingId && medToUpdate.firebaseKey) {
+                if (state.isConnected && state.activePairingId && medToUpdate.firebaseKey && database) {
                     const medRef = ref(database, `pairings/${state.activePairingId}/medicines/${medToUpdate.firebaseKey}`);
                     // Overwrite with the makeup dose schedule, or leave it missed if skipped
                     await firebaseSet(medRef, targetMed);
                     const historyListRef = ref(database, `pairings/${state.activePairingId}/medicineHistory`);
                     await firebaseSet(push(historyListRef), historyEvent);
-                } else if (state.userName && medToUpdate.firebaseKey) {
+                } else if (state.userName && medToUpdate.firebaseKey && database) {
                     const userMedRef = ref(database, `users/${state.userName}/medicines/${medToUpdate.firebaseKey}`);
                     await firebaseSet(userMedRef, targetMed);
                     const userHistoryListRef = ref(database, `users/${state.userName}/medicineHistory`);
@@ -455,10 +495,10 @@ export const useAppStore = create(
             removeMedicine: async (id) => {
                 const state = getStore();
                 const medToRemove = state.medicines.find(m => m.id === id);
-                if (state.isConnected && state.activePairingId && medToRemove?.firebaseKey) {
+                if (state.isConnected && state.activePairingId && medToRemove?.firebaseKey && database) {
                     const medRef = ref(database, `pairings/${state.activePairingId}/medicines/${medToRemove.firebaseKey}`);
                     await fbRemove(medRef);
-                } else if (state.userName && medToRemove?.firebaseKey) {
+                } else if (state.userName && medToRemove?.firebaseKey && database) {
                     // Sync to personal user database
                     const userMedRef = ref(database, `users/${state.userName}/medicines/${medToRemove.firebaseKey}`);
                     await fbRemove(userMedRef);
@@ -489,14 +529,14 @@ export const useAppStore = create(
                     return optimized ? { ...med, time: optimized.time } : med;
                 });
 
-                if (state.isConnected && state.activePairingId) {
+                if (state.isConnected && state.activePairingId && database) {
                     const medsListRef = ref(database, `pairings/${state.activePairingId}/medicines`);
                     await firebaseSet(medsListRef, newMedicines.reduce((acc, med, idx) => {
                         const key = med.firebaseKey || `ai_opt_${idx}`;
                         acc[key] = { ...med, firebaseKey: key };
                         return acc;
                     }, {}));
-                } else if (state.userName) {
+                } else if (state.userName && database) {
                     // Sync to personal user database
                     const userMedsListRef = ref(database, `users/${state.userName}/medicines`);
                     await firebaseSet(userMedsListRef, newMedicines.reduce((acc, med, idx) => {
@@ -518,10 +558,17 @@ export const useAppStore = create(
             medicineHistory: [],
             adherence: { today: 100, weekly: 100, monthly: 100 },
             notifications: [],
-            addNotification: (notif) => {
+            addNotification: async (notif) => {
+                const state = getStore();
+                const newNotif = {
+                    id: Date.now(),
+                    timestamp: Date.now(),
+                    ...notif
+                };
+
+                // Browser side notification
                 if ('Notification' in window && Notification.permission === 'granted') {
-                    // Check if current user is the target of the notification
-                    const currentUserRole = useAppStore.getState().userRole;
+                    const currentUserRole = state.userRole;
                     if (notif.roleTarget === 'both' || notif.roleTarget === currentUserRole) {
                         try {
                             new Notification(notif.type === 'CRITICAL ALERT' ? '🚨 CRITICAL ALERT 🚨' : 'MediCare Update', {
@@ -534,9 +581,20 @@ export const useAppStore = create(
                         }
                     }
                 }
-                set((state) => ({
-                    notifications: [{ id: Date.now(), timestamp: new Date(), ...notif }, ...state.notifications]
-                }));
+
+                // Sync to Firebase
+                if (state.isConnected && state.activePairingId && database) {
+                    const notifRef = ref(database, `pairings/${state.activePairingId}/notifications`);
+                    await firebaseSet(push(notifRef), newNotif);
+                } else if (state.userName && database) {
+                    const userNotifRef = ref(database, `users/${state.userName}/notifications`);
+                    await firebaseSet(push(userNotifRef), newNotif);
+                } else {
+                    // Fallback to local
+                    set((state) => ({
+                        notifications: [newNotif, ...state.notifications].slice(0, 100)
+                    }));
+                }
             },
         }),
         {
