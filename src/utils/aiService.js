@@ -1,21 +1,21 @@
 import { useAppStore } from '../store/useAppStore';
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 
 // ─── CONFIGURATION ─────────────────────────────────────────────────────────
 
 const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || "";
-const OPENROUTER_KEY = import.meta.env.VITE_OPENROUTER_API_KEY || "";
+const GROQ_KEY = import.meta.env.VITE_GROQ_API_KEY || "";
+
+const safetySettings = [
+    { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+    { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
+    { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
+    { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+];
 
 // Initialize Google SDK
 const genAI = new GoogleGenerativeAI(GEMINI_KEY);
-const geminiModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-// OpenRouter Models (Fallbacks)
-const OR_MODELS = [
-    "google/gemini-flash-1.5-8b",
-    "google/gemini-2.0-flash-001",
-    "meta-llama/llama-3.1-8b-instruct:free"
-];
+const geminiModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash", safetySettings });
 
 // ─── UTILS ─────────────────────────────────────────────────────────────────
 
@@ -35,6 +35,29 @@ const callNativeGemini = async (prompt) => {
     return response.text();
 };
 
+const callGroqSync = async (prompt) => {
+    if (!GROQ_KEY) throw new Error("GROQ_KEY_MISSING");
+
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${GROQ_KEY}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            model: "llama3-8b-8192",
+            messages: [{ role: "user", content: prompt }],
+            temperature: 0.1
+        })
+    });
+
+    if (response.ok) {
+        const data = await response.json();
+        return data.choices[0].message.content;
+    }
+    throw new Error("GROQ_API_FAILED");
+};
+
 // ─── UNIFIED AI CALLER ─────────────────────────────────────────────────────
 
 const callAI = async (prompt) => {
@@ -44,7 +67,15 @@ const callAI = async (prompt) => {
         return await withTimeout(callNativeGemini(prompt));
     } catch (error) {
         console.warn("Native Gemini failed or Blocked.", error.message);
-        throw new Error('SERVICE_UNAVAILABLE');
+
+        // Stage 2: Fallback to Groq AI (Very fast Llama 3)
+        try {
+            console.log("Falling back to Groq AI...");
+            return await withTimeout(callGroqSync(prompt));
+        } catch (groqError) {
+            console.error("Groq fallback also failed.", groqError.message);
+            throw new Error('SERVICE_UNAVAILABLE');
+        }
     }
 };
 
