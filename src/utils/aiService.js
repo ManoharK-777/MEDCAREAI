@@ -35,41 +35,6 @@ const callNativeGemini = async (prompt) => {
     return response.text();
 };
 
-const callOpenRouterSync = async (prompt) => {
-    if (!OPENROUTER_KEY) throw new Error("OPENROUTER_KEY_MISSING");
-
-    for (const modelName of OR_MODELS) {
-        try {
-            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${OPENROUTER_KEY}`,
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": window.location.origin,
-                    "X-Title": "MediCare App"
-                },
-                body: JSON.stringify({
-                    model: modelName,
-                    messages: [{ role: "user", content: prompt }],
-                    temperature: 0.1
-                })
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                return data.choices[0].message.content;
-            }
-
-            if (response.status === 429) continue; // Try next model if rate limited
-
-        } catch (e) {
-            console.error(`OR Model ${modelName} failed:`, e);
-            continue;
-        }
-    }
-    throw new Error("ALL_OR_MODELS_FAILED");
-};
-
 // ─── UNIFIED AI CALLER ─────────────────────────────────────────────────────
 
 const callAI = async (prompt) => {
@@ -78,15 +43,8 @@ const callAI = async (prompt) => {
         console.log("Attempting Native Gemini...");
         return await withTimeout(callNativeGemini(prompt));
     } catch (error) {
-        console.warn("Native Gemini failed or Blocked. Falling back to OpenRouter...", error.message);
-
-        // Stage 2: Fallback to OpenRouter (Very reliable alternate models)
-        try {
-            return await withTimeout(callOpenRouterSync(prompt));
-        } catch (orError) {
-            console.error("OpenRouter fallback also failed.", orError.message);
-            throw new Error(orError.message === 'ALL_OR_MODELS_FAILED' ? 'RATE_LIMIT' : 'SERVICE_UNAVAILABLE');
-        }
+        console.warn("Native Gemini failed or Blocked.", error.message);
+        throw new Error('SERVICE_UNAVAILABLE');
     }
 };
 

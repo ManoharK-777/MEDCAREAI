@@ -209,6 +209,12 @@ export const useAppStore = create(
 
                 const { onAuthStateChanged } = await import('firebase/auth');
                 const { auth } = await import('../lib/firebase');
+
+                if (!auth) {
+                    console.warn("Firebase Auth is not initialized. Skipping auth listener.");
+                    return;
+                }
+
                 const unsubscribe = onAuthStateChanged(auth, (user) => {
                     if (user) {
                         const extractedUserName = user.displayName || user.email?.split('@')[0] || 'UnknownUser';
