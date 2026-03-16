@@ -1,10 +1,12 @@
 import { useAppStore } from '../store/useAppStore';
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
+import { mockMedicineDatabase } from './medicineDatabase';
 
 // ─── CONFIGURATION ─────────────────────────────────────────────────────────
 
 const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || "";
 const GROQ_KEY = import.meta.env.VITE_GROQ_API_KEY || "";
+const HF_KEY = import.meta.env.VITE_HF_API_KEY || "";
 
 const safetySettings = [
     { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
@@ -27,6 +29,47 @@ const withTimeout = (promise, ms = 30000) => {
 };
 
 // ─── CORE PROVIDERS ────────────────────────────────────────────────────────
+
+const callHuggingFace = async (prompt) => {
+    if (!HF_KEY || HF_KEY === "hf_your_token_here") {
+        console.warn("Hugging Face API Key is missing or default. Skipping HF provider.");
+        throw new Error("HF_KEY_MISSING");
+    }
+
+    try {
+        console.log("Calling Hugging Face Router API...");
+        const response = await fetch("https://router.huggingface.co/v1/chat/completions", {
+            headers: {
+                "Authorization": `Bearer ${HF_KEY}`,
+                "Content-Type": "application/json"
+            },
+            method: "POST",
+            body: JSON.stringify({
+                model: "moonshotai/Kimi-K2-Instruct-0905",
+                messages: [
+                    {
+                        role: "user",
+                        content: prompt
+                    }
+                ],
+                max_tokens: 1000,
+                temperature: 0.1
+            })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            return data.choices[0]?.message?.content || "";
+        }
+
+        const errorData = await response.json().catch(() => ({}));
+        console.error("HF Router API Error:", response.status, errorData);
+        throw new Error(`HF_API_FAILED_${response.status}`);
+    } catch (err) {
+        console.error("HF Fetch Error:", err.message);
+        throw err;
+    }
+};
 
 const callNativeGemini = async (prompt) => {
     if (!GEMINI_KEY) throw new Error("GEMINI_KEY_MISSING");
@@ -58,23 +101,61 @@ const callGroqSync = async (prompt) => {
     throw new Error("GROQ_API_FAILED");
 };
 
+const callSimulatedAI = (prompt) => {
+    const p = prompt.toLowerCase();
+
+    // Check if the prompt is asking about a specific medicine from our DB
+    const dbMatch = Object.values(mockMedicineDatabase).find(m =>
+        p.includes(m.name.toLowerCase()) ||
+        m.usage.toLowerCase().includes(p) ||
+        m.symptoms.toLowerCase().includes(p)
+    );
+
+    if (dbMatch) {
+        return JSON.stringify({
+            type: "medicine_analysis",
+            text: `I've analyzed your request for ${dbMatch.name} using my internal database.`,
+            analysis: {
+                name: dbMatch.name,
+                usage: dbMatch.usage,
+                dosage: "Consult doctor for age-specific dosage.",
+                warning: dbMatch.precautions || "Normal precautions apply."
+            }
+        });
+    }
+
+    return JSON.stringify({
+        type: "text",
+        text: "Hello! I am Med AI, your medical assistant. I'm currently in 'Offline Mode' as I can't reach my main brain, but I can still tell you about common medicines like Paracetamol, Amoxicillin, or Lisinopril. How can I help you today?"
+    });
+};
+
 // ─── UNIFIED AI CALLER ─────────────────────────────────────────────────────
 
 const callAI = async (prompt) => {
-    // Stage 1: Try Native Google SDK (Best Quality)
+    // Stage 1: Try Hugging Face
     try {
-        console.log("Attempting Native Gemini...");
-        return await withTimeout(callNativeGemini(prompt));
-    } catch (error) {
-        console.warn("Native Gemini failed or Blocked.", error.message);
+        console.log("Attempting Hugging Face (Kimi Model)...");
+        return await withTimeout(callHuggingFace(prompt));
+    } catch (hfError) {
+        console.warn("Hugging Face failed.", hfError.message);
 
-        // Stage 2: Fallback to Groq AI (Very fast Llama 3)
+        // Stage 2: Try Gemini
         try {
-            console.log("Falling back to Groq AI...");
-            return await withTimeout(callGroqSync(prompt));
-        } catch (groqError) {
-            console.error("Groq fallback also failed.", groqError.message);
-            throw new Error('SERVICE_UNAVAILABLE');
+            console.log("Attempting Native Gemini...");
+            return await withTimeout(callNativeGemini(prompt));
+        } catch (error) {
+            console.warn("Native Gemini failed.", error.message);
+
+            // Stage 3: Try Groq
+            try {
+                console.log("Falling back to Groq AI...");
+                return await withTimeout(callGroqSync(prompt));
+            } catch (groqError) {
+                console.warn("All live AI providers failed. Using Simulated AI fallback.");
+                // Final Resilience: Return a simulated response instead of erroring out
+                return callSimulatedAI(prompt);
+            }
         }
     }
 };
@@ -86,6 +167,42 @@ export const analyzeMedicineQuery = async (query) => {
     const lang = useAppStore.getState().language;
 
     try {
+        const searchName = query.trim().toLowerCase();
+
+        // QUICK CHECK: Handle greetings locally
+        if (["hi", "hello", "hey", "hio", "med ai"].includes(searchName)) {
+            return {
+                type: "text",
+                text: lang === 'en'
+                    ? "Hello! I am Med AI. I can help you understand your medicines, dosages, and even analyze drug interactions. What can I help you with today?"
+                    : "నమస్కారం! నేను మెడ్ ఏఐ. మీ మందులు, మోతాదులు మరియు వాటి ప్రభావాల గురించి నేను మీకు వివరించగలను. ఈ రోజు నేను మీకు ఎలా సహాయపడగలను?"
+            };
+        }
+
+        // PRE-CHECK: Search local mock database first (includes name, symptoms, and usage)
+        const dbMatches = Object.values(mockMedicineDatabase).find(m =>
+            searchName.includes(m.name.toLowerCase()) ||
+            m.name.toLowerCase().includes(searchName) ||
+            (m.symptoms && m.symptoms.toLowerCase().includes(searchName)) ||
+            (m.usage && m.usage.toLowerCase().includes(searchName))
+        );
+
+        if (dbMatches) {
+            console.log("Found local match (expanded search) for query:", dbMatches.name);
+            return {
+                type: "medicine_analysis",
+                text: lang === 'en'
+                    ? `I found information related to '${query}' in my local database.`
+                    : `'${query}' సంబంధిత సమాచారం నా లోకల్ డేటాబేస్‌లో దొరికింది.`,
+                analysis: {
+                    name: dbMatches.name,
+                    usage: dbMatches.usage,
+                    dosage: dbMatches.dosageRules(userAge),
+                    warning: dbMatches.precautions || "Normal precautions apply."
+                }
+            };
+        }
+
         const prompt = `
             You are a helpful medical assistant AI named Med AI.
             The user is asking about a medicine. Their query is: "${query}".
@@ -116,17 +233,26 @@ export const analyzeMedicineQuery = async (query) => {
         const text = await callAI(prompt);
 
         try {
+            // Robust JSON extraction
             const cleanedText = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
             const jsonStart = cleanedText.indexOf('{');
             const jsonEnd = cleanedText.lastIndexOf('}') + 1;
-            return JSON.parse(cleanedText.substring(jsonStart, jsonEnd));
+
+            if (jsonStart !== -1 && jsonEnd > jsonStart) {
+                return JSON.parse(cleanedText.substring(jsonStart, jsonEnd));
+            }
+
+            // If no JSON found but there's text, return it as type: text
+            if (text.trim()) {
+                return { type: 'text', text: text.trim().substring(0, 1000) };
+            }
+
+            throw new Error("Empty AI response");
         } catch (e) {
-            console.error("JSON Parse Error:", text);
+            console.warn("Parsing fallback to plain text for:", text);
             return {
                 type: 'text',
-                text: lang === 'en'
-                    ? 'I found information but had trouble formatting it: ' + text.substring(0, 200) + '...'
-                    : 'సమాచారం దొరికింది కానీ ఫార్మాట్ చేయడంలో ఇబ్బందిగా ఉంది: ' + text.substring(0, 200) + '...'
+                text: text.length > 5 ? text : (lang === 'en' ? 'I found information but had trouble formatting it.' : 'సమాచారం దొరికింది కానీ ఫార్మాట్ చేయడంలో ఇబ్బందిగా ఉంది.')
             };
         }
     } catch (error) {
@@ -136,8 +262,6 @@ export const analyzeMedicineQuery = async (query) => {
         return { type: 'text', text: lang === 'en' ? msgEn : msgTe };
     }
 };
-
-import { mockMedicineDatabase } from './medicineDatabase';
 
 export const calculateRescheduledTime = async (medName, originalTimeStr, frequency) => {
     try {
@@ -188,6 +312,21 @@ const calculateFallbackTime = (originalTimeStr) => {
 
 export const fetchMedicineDetails = async (medicineName) => {
     const userAge = useAppStore.getState().userAge;
+
+    // PRE-CHECK: Use local mock database first
+    const dbKey = medicineName.toLowerCase();
+    if (mockMedicineDatabase[dbKey]) {
+        console.log("Fetching details from local mock DB for:", medicineName);
+        const med = mockMedicineDatabase[dbKey];
+        return {
+            name: med.name,
+            usage: med.usage,
+            symptoms: med.symptoms,
+            mainDrug: med.name,
+            dosageRules: med.dosageRules
+        };
+    }
+
     try {
         const prompt = `Give a BRIEF summary for "${medicineName}" for a ${userAge}-year-old patient. Format: RAW JSON ONLY, no markdown. Keep each value to ONE short sentence (max 15 words). { "usage": "...", "symptoms": "...", "mainDrug": "...", "dosageDescription": "..." }`;
         const text = await callAI(prompt);
@@ -203,7 +342,8 @@ export const fetchMedicineDetails = async (medicineName) => {
             dosageRules: () => parsed.dosageDescription || "Consult doctor."
         };
     } catch (error) {
-        return { name: medicineName, usage: "Database currently unavailable.", symptoms: "Database currently unavailable.", mainDrug: "Unknown", dosageRules: () => "N/A" };
+        console.error("AI Fetch Failed for medicine details:", medicineName, error.message);
+        return { name: medicineName, usage: "Information currently unavailable. Please check your internet or API key.", symptoms: "Unavailable.", mainDrug: "Unknown", dosageRules: () => "N/A" };
     }
 };
 

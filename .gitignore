@@ -11,6 +11,10 @@ build
 .DS_Store
 *.log
 test_*.js
+get_models.js
+get_models2.js
+accounts.json
+models.txt
 
 # Local Netlify folder
 .netlify
