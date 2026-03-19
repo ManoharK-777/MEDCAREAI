@@ -53,7 +53,20 @@ export const translations = {
         // Status
         "Taken": "Taken",
         "Pending": "Pending",
-        "Missed": "Missed"
+        "Missed": "Missed",
+
+        // Medicine Safety Suggestions
+        "Suggested Medicines": "Suggested Medicines",
+        "Patient Condition (Optional)": "Patient Condition (Optional)",
+        "condition_helper": "Used by AI to verify medicine safety and prevent adverse effects.",
+        "suggested_prefix": "Based on",
+        "suggested_suffix": "commonly used medicines include",
+        "consult_doctor": "Consult your doctor for the best medicines for",
+        "caution_prefix": "To avoid harmful interactions, do NOT take these with",
+        "caution_fallback": "To avoid harmful interactions, please do not take two different medicines at the exact same time without doctor approval.",
+        "Dosage": "Dosage",
+        "AI Verified Safe": "AI Verified Safe",
+        "AI Warning": "AI Warning"
     },
     te: {
         // Auth & Role
@@ -109,7 +122,20 @@ export const translations = {
         // Status
         "Taken": "వేసుకున్నారు",
         "Pending": "వేసుకోవాలి",
-        "Missed": "వేసుకోలేదు"
+        "Missed": "వేసుకోలేదు",
+
+        // Medicine Safety Suggestions
+        "Suggested Medicines": "సూచించిన మందులు",
+        "Patient Condition (Optional)": "రోగి పరిస్థితి (ఐచ్ఛికం)",
+        "condition_helper": "మందుల భద్రతను ధృవీకరించడానికి మరియు ప్రతికూల ప్రభావాలను నివారించడానికి AI ఉపయోగిస్తుంది.",
+        "suggested_prefix": "ఆధారంగా",
+        "suggested_suffix": "సాధారణంగా వాడే మందులు",
+        "consult_doctor": "మీ పరిస్థితికి ఉత్తమ మందుల కోసం మీ వైద్యుడిని సంప్రదించండి",
+        "caution_prefix": "హానికరమైన పరస్పర చర్యలను నివారించడానికి, వీటితో వేసుకోవద్దు",
+        "caution_fallback": "హానికరమైన పరస్పర చర్యలను నివారించడానికి, డాక్టర్ అనుమతి లేకుండా ఒకే సమయంలో రెండు వేర్వేరు మందులు వేసుకోవద్దు.",
+        "Dosage": "మోతాదు",
+        "AI Verified Safe": "AI ధృవీకరించిన సురక్షితం",
+        "AI Warning": "AI హెచ్చరిక"
     }
 };
 

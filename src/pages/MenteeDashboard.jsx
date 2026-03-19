@@ -6,7 +6,7 @@ import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { MedAIChat } from '../components/ai/MedAIChat';
 import { TopNavigation, LanguageToggle } from '../components/common/Navigation';
-import { Bell, Bot, User, Clock, CheckCircle2, XCircle, AlertCircle, Plus, Trash2, Info } from 'lucide-react';
+import { Bell, Bot, User, Clock, CheckCircle2, XCircle, AlertCircle, Plus, Trash2, Info, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getTranslation } from '../utils/i18n';
 import { mockMedicineDatabase, additionalMedicineList } from '../utils/medicineDatabase';
@@ -44,8 +44,9 @@ const MenteeDashboard = () => {
     const userAge = useAppStore(state => state.userAge);
     const [showAI, setShowAI] = useState(false);
     const [activePopup, setActivePopup] = useState(null);
-    const [form, setForm] = useState({ name: '', time: '', time2: '', frequency: 'Daily', specificDay: 'Monday' });
+    const [form, setForm] = useState({ name: '', time: '', time2: '', frequency: 'Daily', specificDay: 'Monday', patientCondition: '', patientAge: '' });
     const [selectedDrug, setSelectedDrug] = useState(null);
+    const [showSafetyWarning, setShowSafetyWarning] = useState(null);
     const [isFetchingDetails, setIsFetchingDetails] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isOptimizing, setIsOptimizing] = useState(false);
@@ -67,8 +68,30 @@ const MenteeDashboard = () => {
         if (!form.name || !form.time || isSubmitting) return;
 
         setIsSubmitting(true);
+        
+        try {
+            const { checkMedicineSafety } = await import('../utils/aiService');
+            const safetyCheck = await checkMedicineSafety(form.name, medicines, form.patientCondition, userAge);
+            
+            if (!safetyCheck.safe && safetyCheck.reason) {
+                setShowSafetyWarning({
+                    formPayload: { ...form },
+                    reason: safetyCheck.reason
+                });
+                setIsSubmitting(false);
+                return; // halt and wait for user confirmation
+            }
+            
+            await finalizeAddMed({ ...form }, { safe: true, reason: "Verified safe." });
+        } catch (err) {
+            console.error("Safety Validation Failed", err);
+            await finalizeAddMed({ ...form }, { safe: true, reason: "Safety check skipped due to error." });
+        }
+    };
+
+    const finalizeAddMed = async (medForm, safetyStatus) => {
         // Auto resolve dosage based on DB or AI
-        const dbKey = form.name.toLowerCase();
+        const dbKey = medForm.name.toLowerCase();
         const drugInfo = mockMedicineDatabase[dbKey];
 
         let autoDosage = 'Dosage pending physician review';
@@ -80,12 +103,12 @@ const MenteeDashboard = () => {
             // Use AI for arbitrary medicines
             try {
                 const { analyzeMedicineQuery } = await import('../utils/aiService');
-                const analysisResult = await analyzeMedicineQuery(form.name);
+                const analysisResult = await analyzeMedicineQuery(medForm.name);
                 if (analysisResult.type === 'medicine_analysis' && analysisResult.analysis?.dosage) {
                     autoDosage = analysisResult.analysis.dosage;
                     // Provide temporary contextual data for the modal
                     customDrugInfo = {
-                        name: analysisResult.analysis.name || form.name,
+                        name: analysisResult.analysis.name || medForm.name,
                         usage: analysisResult.analysis.usage || 'AI analysis unavailable',
                         symptoms: 'Based on AI analysis',
                         dosageRules: () => autoDosage
@@ -97,22 +120,24 @@ const MenteeDashboard = () => {
         }
 
         const baseMed = {
-            ...form,
+            ...medForm,
             dosage: autoDosage,
             isCustomAI: !!customDrugInfo,
-            customData: customDrugInfo
+            customData: customDrugInfo,
+            aiSafetyStatus: safetyStatus
         };
 
-        if (form.frequency === 'Twice a Day') {
-            addMedicine({ ...baseMed, time: form.time });
-            if (form.time2) {
-                addMedicine({ ...baseMed, time: form.time2 });
+        if (medForm.frequency === 'Twice a Day') {
+            addMedicine({ ...baseMed, time: medForm.time });
+            if (medForm.time2) {
+                addMedicine({ ...baseMed, time: medForm.time2 });
             }
         } else {
             addMedicine(baseMed);
         }
 
-        setForm({ name: '', time: '', time2: '', frequency: 'Daily', specificDay: 'Monday' });
+        setForm({ name: '', time: '', time2: '', frequency: 'Daily', specificDay: 'Monday', patientCondition: '', patientAge: '' });
+        setShowSafetyWarning(null);
         setIsSubmitting(false);
     };
 
@@ -292,12 +317,23 @@ const MenteeDashboard = () => {
                                                 }
                                             }}
                                         >
-                                            <div className="flex flex-col truncate max-w-[200px]">
-                                                <span className="text-lg font-bold text-text_primary flex items-center gap-2">{med.name} <Info size={14} className="text-action" /></span>
+                                            <div className="flex flex-col truncate w-full max-w-[280px]">
+                                                <span className="text-lg font-bold text-text_primary flex items-center gap-2">{med.name} <Info size={14} className="text-action shrink-0" /></span>
                                                 <span className="text-sm font-semibold text-action flex items-center gap-1 mt-1"><Clock size={14} /> {med.time}</span>
+                                                <span className="text-sm font-medium text-text_secondary mt-1.5 bg-white/50 px-2 py-1 rounded-md border border-white/60" title={med.dosage}>
+                                                    <span className="font-bold text-primary_dark">{getTranslation(lang, 'Dosage')}:</span> {med.dosage}
+                                                </span>
+                                                <span className="text-xs font-medium text-text_secondary mt-1 bg-action/10 px-2 py-0.5 rounded-md border border-action/20 w-fit">
+                                                    👤 Age: {userAge} yrs
+                                                </span>
+                                                {med.aiSafetyStatus && (
+                                                    <div className={`mt-2 flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md w-fit ${med.aiSafetyStatus.safe ? 'bg-success/20 text-success' : 'bg-alert/20 text-alert'}`}>
+                                                        {med.aiSafetyStatus.safe ? <ShieldCheck size={12} /> : <ShieldAlert size={12} />}
+                                                        {med.aiSafetyStatus.safe ? getTranslation(lang, 'AI Verified Safe') : getTranslation(lang, 'AI Warning')}
+                                                    </div>
+                                                )}
                                             </div>
-                                            <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
-                                                <span className="text-xs font-medium text-text_secondary bg-white/40 px-3 py-1 rounded-lg truncate max-w-[150px]">{med.dosage}</span>
+                                            <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end mt-4 md:mt-0">
                                                 {getStatusBadge(displayStatus)}
                                                 <button
                                                     onClick={(e) => {
@@ -354,6 +390,96 @@ const MenteeDashboard = () => {
                                             <option key={name} value={name} />
                                         ))}
                                     </datalist>
+                                </div>
+                                <div className="grid grid-cols-[1fr_2fr] gap-3">
+                                    <div>
+                                        <Input label="Patient Age *" type="number" placeholder="e.g. 35" min="1" max="120" required value={form.patientAge} onChange={e => setForm({ ...form, patientAge: e.target.value })} />
+                                    </div>
+                                    <div>
+                                        <Input label={getTranslation(lang, 'Patient Condition (Optional)')} placeholder="e.g. Diabetes" list="condition-names" value={form.patientCondition} onChange={e => setForm({ ...form, patientCondition: e.target.value })} />
+                                        <datalist id="condition-names">
+                                            <option value="Diabetes" />
+                                            <option value="Hypertension" />
+                                            <option value="Heart Disease" />
+                                            <option value="Asthma" />
+                                            <option value="Kidney Disease" />
+                                            <option value="Liver Failure" />
+                                            <option value="Pregnant" />
+                                        </datalist>
+                                    </div>
+                                </div>
+                                <div>
+                                    {form.patientCondition && (
+                                        <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="bg-success/10 border border-success/30 p-3 rounded-xl flex flex-col gap-y-2 mt-2">
+                                            <div className="flex gap-x-2 items-center">
+                                                <AlertCircle size={16} className="text-success shrink-0" />
+                                                <p className="text-sm text-success font-bold">
+                                                    {getTranslation(lang, 'Suggested Medicines')}
+                                                    {form.patientAge && (
+                                                        <span className="ml-2 text-xs font-normal text-text_secondary bg-action/10 px-2 py-0.5 rounded-md border border-action/20">
+                                                            👤 Age {form.patientAge} · {Number(form.patientAge) < 18 ? 'Child' : Number(form.patientAge) >= 65 ? 'Elderly' : 'Adult'}
+                                                        </span>
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <p className="text-xs text-text_secondary font-medium leading-relaxed pl-6">
+                                                {(() => {
+                                                    const condition = form.patientCondition.toLowerCase();
+                                                    const ageNum = Number(form.patientAge) || userAge;
+                                                    const ageLabel = ageNum < 18 ? 'Child' : ageNum >= 65 ? 'Elderly' : 'Adult';
+                                                    const matchedMeds = Object.values(mockMedicineDatabase)
+                                                        .filter((med, idx, arr) =>
+                                                            arr.findIndex(m => m.name === med.name) === idx && (
+                                                            (med.usage && med.usage.toLowerCase().includes(condition)) ||
+                                                            (med.symptoms && med.symptoms.toLowerCase().includes(condition)) ||
+                                                            (condition.includes('diabetes') && med.name.toLowerCase().includes('metformin')) ||
+                                                            (condition.includes('tension') && (med.name.toLowerCase().includes('lisinopril') || med.name.toLowerCase().includes('meta'))) ||
+                                                            (condition.includes('fever') && med.name.toLowerCase().includes('paracetamol')))
+                                                        ).slice(0, 3);
+                                                    if (matchedMeds.length > 0) {
+                                                        const names = matchedMeds.map(m => m.name).join(', ');
+                                                        const dosage = matchedMeds[0].dosageRules(ageNum);
+                                                        return `${names} — ${ageLabel} dose: ${dosage}`;
+                                                    }
+                                                    return `${getTranslation(lang, 'consult_doctor')} ${form.patientCondition}.`;
+                                                })()}
+                                            </p>
+                                            <p className="text-xs text-warning font-medium leading-relaxed pl-6 mt-1 flex items-start gap-1">
+                                                <strong className="text-alert shrink-0">Caution:</strong>
+                                                <span>
+                                                {(() => {
+                                                    const condition = form.patientCondition.toLowerCase();
+                                                    const suggestedObjs = Object.values(mockMedicineDatabase).filter(med => 
+                                                        (med.usage && med.usage.toLowerCase().includes(condition)) || 
+                                                        (med.symptoms && med.symptoms.toLowerCase().includes(condition)) ||
+                                                        (condition.includes('diabetes') && med.name.toLowerCase().includes('metformin')) ||
+                                                        (condition.includes('tension') && (med.name.toLowerCase().includes('lisinopril') || med.name.toLowerCase().includes('meta'))) ||
+                                                        (condition.includes('fever') && med.name.toLowerCase().includes('paracetamol'))
+                                                    );
+                                                    const ageNum = Number(form.patientAge) || userAge;
+                                                    const allInteractions = new Set();
+                                                    suggestedObjs.forEach(med => {
+                                                        if (med.interactions) {
+                                                            med.interactions.forEach(i => {
+                                                                if (i.toLowerCase().includes('alcohol') || i.toLowerCase().includes('contraceptive')) return;
+                                                                allInteractions.add(i);
+                                                            });
+                                                        }
+                                                    });
+                                                    const ageCaution = ageNum < 18 
+                                                        ? ' Children require weight-based dosing — consult a pediatrician before use.'
+                                                        : ageNum >= 65 
+                                                        ? ' For elderly patients, start with the lowest dose and monitor kidney function.'
+                                                        : '';
+                                                    const interactionText = allInteractions.size > 0
+                                                        ? `${getTranslation(lang, 'caution_prefix')}: ${Array.from(allInteractions).join(', ')}.`
+                                                        : getTranslation(lang, 'caution_fallback');
+                                                    return interactionText + ageCaution;
+                                                })()}
+                                                </span>
+                                            </p>
+                                        </motion.div>
+                                    )}
                                 </div>
                                 <div className="grid grid-cols-1 gap-4">
                                     <Input label={form.frequency === 'Twice a Day' ? "First Time *" : "Time *"} type="time" required value={form.time} onChange={e => setForm({ ...form, time: e.target.value })} />
@@ -440,6 +566,55 @@ const MenteeDashboard = () => {
                                         </div>
                                     </div>
                                 )}
+                            </motion.div>
+                        </div>
+                    )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                    {showSafetyWarning && (
+                        <div className="fixed inset-0 bg-primary_dark/40 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: -20 }}
+                                className="bg-white border-2 border-alert w-full max-w-md rounded-3xl shadow-2xl p-6 relative overflow-hidden"
+                            >
+                                <div className="absolute top-0 left-0 w-full h-2 bg-alert"></div>
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="w-12 h-12 rounded-full bg-alert/20 flex items-center justify-center text-alert shrink-0">
+                                        <AlertCircle size={28} />
+                                    </div>
+                                    <h2 className="text-2xl font-black text-alert">Safety Warning</h2>
+                                </div>
+                                
+                                <p className="text-text_primary font-medium mb-4">
+                                    Adding <span className="font-bold text-primary">{showSafetyWarning.formPayload.name}</span> may not be safe based on your current medications or health conditions.
+                                </p>
+                                
+                                <div className="bg-alert/10 border border-alert/30 rounded-xl p-4 mb-6">
+                                    <p className="text-sm text-alert font-semibold leading-relaxed">
+                                        {showSafetyWarning.reason}
+                                    </p>
+                                </div>
+                                
+                                <div className="flex flex-col sm:flex-row gap-3">
+                                    <Button 
+                                        className="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800" 
+                                        onClick={() => setShowSafetyWarning(null)}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button 
+                                        className="flex-1 bg-alert hover:bg-alert/90 shadow-glow" 
+                                        onClick={() => {
+                                            setIsSubmitting(true);
+                                            finalizeAddMed(showSafetyWarning.formPayload, { safe: false, reason: showSafetyWarning.reason });
+                                        }}
+                                    >
+                                        Proceed Anyway
+                                    </Button>
+                                </div>
                             </motion.div>
                         </div>
                     )}

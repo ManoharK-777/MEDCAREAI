@@ -8,7 +8,9 @@ export const mockMedicineDatabase = {
             if (age >= 18 && age < 65) return "10mg to 40mg once daily.";
             if (age >= 65) return "Started at a lower dose: 5mg once daily.";
         },
-        precautions: "May cause dry cough or dizziness. Do not take with potassium supplements without consulting a doctor."
+        precautions: "May cause dry cough or dizziness. Do not take with potassium supplements without consulting a doctor.",
+        contraindications: ["Pregnancy", "Kidney Disease"],
+        interactions: ["Ibuprofen", "Naproxen", "Diclofenac", "Potassium"]
     },
     metformin: {
         name: "Metformin",
@@ -19,7 +21,9 @@ export const mockMedicineDatabase = {
             if (age >= 18 && age < 80) return "500mg twice daily with meals. May increase gradually.";
             if (age >= 80) return "Renal function must be tested before starting. Usually max 1000mg/day.";
         },
-        precautions: "Can cause stomach upset. Must be taken with food to minimize GI issues."
+        precautions: "Can cause stomach upset. Must be taken with food to minimize GI issues.",
+        contraindications: ["Severe Kidney Disease", "Heart Failure"],
+        interactions: ["Insulin", "Glimepiride", "Cimetidine"]
     },
     paracetamol: {
         name: "Paracetamol",
@@ -30,7 +34,9 @@ export const mockMedicineDatabase = {
             if (age >= 12 && age < 65) return "500-1000mg every 4-6 hours as needed. Max 4000mg/day.";
             if (age >= 65) return "500mg every 4-6 hours as needed. Max 3000mg/day to protect liver.";
         },
-        precautions: "Do not exceed maximum daily limit. High doses can cause liver damage."
+        precautions: "Do not exceed maximum daily limit. High doses can cause liver damage.",
+        contraindications: ["Liver Failure"],
+        interactions: ["Warfarin", "Alcohol"]
     },
     amoxicillin: {
         name: "Amoxicillin",
@@ -40,7 +46,9 @@ export const mockMedicineDatabase = {
             if (age < 12) return "Liquid formulation calculated by weight. 20-40mg/kg/day divided every 8 hours.";
             if (age >= 12) return "250-500mg every 8 hours, or 500-875mg every 12 hours depending on infection severity.";
         },
-        precautions: "Complete the full course even if you feel better. Can cause mild stomach upset."
+        precautions: "Complete the full course even if you feel better. Can cause mild stomach upset.",
+        contraindications: ["Penicillin Allergy"],
+        interactions: ["Methotrexate", "Oral Contraceptives"]
     },
     "dolo 650": {
         name: "Dolo 650",
@@ -60,7 +68,9 @@ export const mockMedicineDatabase = {
             if (age < 18) return "Consult a pediatric cardiologist.";
             if (age >= 18) return "1 tablet daily, usually in the morning. Do not stop abruptly.";
         },
-        precautions: "May cause dizziness. Do not stop taking suddenly to avoid heart complications."
+        precautions: "May cause dizziness. Do not stop taking suddenly to avoid heart complications.",
+        contraindications: ["Asthma", "Heart Block"],
+        interactions: ["Amiodarone", "Fluoxetine", "Paroxetine"]
     },
     "paracetmol": { // Alias for common misspelling
         name: "Paracetamol",
@@ -71,7 +81,9 @@ export const mockMedicineDatabase = {
             if (age >= 12 && age < 65) return "500-1000mg every 4-6 hours as needed. Max 4000mg/day.";
             if (age >= 65) return "500mg every 4-6 hours as needed. Max 3000mg/day to protect liver.";
         },
-        precautions: "Do not exceed maximum daily limit. High doses can cause liver damage."
+        precautions: "Do not exceed maximum daily limit. High doses can cause liver damage.",
+        contraindications: ["Liver Failure"],
+        interactions: ["Warfarin", "Alcohol"]
     }
 };
 

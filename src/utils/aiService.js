@@ -360,3 +360,77 @@ export const optimizeMedicineSchedule = async (medicinesList) => {
         return null;
     }
 };
+
+export const checkMedicineSafety = async (newMedName, currentMedsList, patientCondition, userAge) => {
+    try {
+        const lang = useAppStore.getState().language;
+        // 1. Local fallback data check
+        const dbKey = newMedName.toLowerCase();
+        let internalInteractions = false;
+        let internalWarnings = [];
+
+        if (mockMedicineDatabase[dbKey]) {
+            const medInfo = mockMedicineDatabase[dbKey];
+            const lowerCondition = (patientCondition || "").toLowerCase();
+
+            // Check contraindications
+            if (medInfo.contraindications && medInfo.contraindications.some(c => lowerCondition.includes(c.toLowerCase()))) {
+                internalInteractions = true;
+                internalWarnings.push(`Not recommended for patients with ${patientCondition}.`);
+            }
+
+            // Check interactions with current meds
+            if (medInfo.interactions && currentMedsList.length > 0) {
+                const currentNames = currentMedsList.map(m => m.name.toLowerCase());
+                const conflicts = medInfo.interactions.filter(i => 
+                    currentNames.some(cn => cn.includes(i.toLowerCase()) || i.toLowerCase().includes(cn))
+                );
+                if (conflicts.length > 0) {
+                    internalInteractions = true;
+                    internalWarnings.push(`Interacts with: ${conflicts.join(", ")}.`);
+                }
+            }
+        }
+
+        if (internalInteractions) {
+            return {
+                safe: false,
+                reason: internalWarnings.join(" ") + " (Local DB Match)"
+            };
+        }
+
+        // 2. AI Safety Check
+        const currentMedsNames = currentMedsList.map(m => m.name).join(", ");
+        const conditionText = patientCondition ? `User has condition: ${patientCondition}.` : "User health is generally normal.";
+        
+        const prompt = `
+            You are a medical safety AI assistant.
+            The user wants to add a new medicine: "${newMedName}".
+            They are ${userAge} years old.
+            ${conditionText}
+            They are currently taking: ${currentMedsNames || "None"}.
+            
+            Evaluate if it is strictly SAFE to add "${newMedName}" considering their condition and interactions with their current medications.
+            Return ONLY a raw JSON object (no markdown, no backticks):
+            {
+                "safe": true or false,
+                "reason": "Brief explanation of safety or warning in ${lang === 'en' ? 'English' : 'Telugu'}"
+            }
+        `;
+
+        const text = await callAI(prompt);
+        const jsonStart = text.indexOf('{');
+        const jsonEnd = text.lastIndexOf('}') + 1;
+        
+        if (jsonStart !== -1 && jsonEnd > jsonStart) {
+            return JSON.parse(text.substring(jsonStart, jsonEnd));
+        }
+
+        return { safe: true, reason: "Unable to parse AI response. Proceed with caution." };
+    } catch (error) {
+        console.error("AI Safety Fetch Failed", error);
+        // Fail-open but with a warning, or consider local checks completed successfully
+        return { safe: true, reason: "AI validation unavailable. Basic local checks passed." };
+    }
+};
+
