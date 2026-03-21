@@ -9,6 +9,7 @@ import { getTranslation } from '../../utils/i18n';
  * Returns a stop function.
  */
 function startAlarmSound() {
+    if (!window.AudioContext && !window.webkitAudioContext) return () => {};
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     let stopped = false;
 
@@ -62,22 +63,33 @@ const MedicineAlarm = ({ med, lang, onTaken, onMissed, onSnooze }) => {
     useEffect(() => {
         if (med) {
             // Speak the alarm message in both English then Telugu
-            window.speechSynthesis.cancel();
+            if (window.speechSynthesis) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch(e) {
+                    console.warn(e);
+                }
+            }
             const speakAlarm = () => {
-                const enMsg = new SpeechSynthesisUtterance(
-                    `Medicine alarm! Time to take ${med.name}, ${med.dosage}.`
-                );
-                enMsg.lang = 'en-US';
-                enMsg.rate = 0.95;
+                if (!window.speechSynthesis) return;
+                try {
+                    const enMsg = new SpeechSynthesisUtterance(
+                        `Medicine alarm! Time to take ${med.name || 'your medicine'}, ${med.dosage || ''}.`
+                    );
+                    enMsg.lang = 'en-US';
+                    enMsg.rate = 0.95;
 
-                const teMsg = new SpeechSynthesisUtterance(
-                    `మందు గంట! ${med.name} వేసుకునే సమయం వచ్చింది. మోతాదు: ${med.dosage}.`
-                );
-                teMsg.lang = 'te-IN';
-                teMsg.rate = 0.9;
+                    const teMsg = new SpeechSynthesisUtterance(
+                        `మందు గంట! ${med.name || ''} వేసుకునే సమయం వచ్చింది. మోతాదు: ${med.dosage || ''}.`
+                    );
+                    teMsg.lang = 'te-IN';
+                    teMsg.rate = 0.9;
 
-                window.speechSynthesis.speak(enMsg);
-                window.speechSynthesis.speak(teMsg);
+                    window.speechSynthesis.speak(enMsg);
+                    window.speechSynthesis.speak(teMsg);
+                } catch(e) {
+                    console.warn(e);
+                }
             };
 
             speakAlarm();
@@ -91,7 +103,11 @@ const MedicineAlarm = ({ med, lang, onTaken, onMissed, onSnooze }) => {
         }
 
         return () => {
-            window.speechSynthesis.cancel();
+            if (window.speechSynthesis) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch(e) {}
+            }
             if (stopSoundRef.current) {
                 stopSoundRef.current();
                 stopSoundRef.current = null;
@@ -100,7 +116,9 @@ const MedicineAlarm = ({ med, lang, onTaken, onMissed, onSnooze }) => {
     }, [med]);
 
     const stopAndDo = (action) => {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis) {
+            try { window.speechSynthesis.cancel(); } catch(e) {}
+        }
         if (stopSoundRef.current) {
             stopSoundRef.current();
             stopSoundRef.current = null;

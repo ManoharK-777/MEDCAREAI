@@ -79,12 +79,16 @@ const NotificationPopup = ({ notification, onClose, lang }) => {
             utterance.lang = lang === 'en' ? 'en-US' : 'te-IN';
 
             // Try pushing it out quickly, cancelling anything existing
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(utterance);
+            if (window.speechSynthesis) {
+                try { window.speechSynthesis.cancel(); } catch(e) {}
+                try { window.speechSynthesis.speak(utterance); } catch(e) {}
+            }
         }
 
         return () => {
-            window.speechSynthesis.cancel();
+            if (window.speechSynthesis) {
+                try { window.speechSynthesis.cancel(); } catch(e) {}
+            }
         };
     }, [notification, lang]);
 
@@ -97,7 +101,7 @@ const NotificationPopup = ({ notification, onClose, lang }) => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 className="absolute inset-0 bg-black/60 backdrop-blur-md"
-                onClick={() => { window.speechSynthesis.cancel(); onClose(); }}
+                onClick={() => { if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch(e) {} } onClose(); }}
             />
             {/* Modal Content */}
             <motion.div
@@ -116,7 +120,7 @@ const NotificationPopup = ({ notification, onClose, lang }) => {
                     {notification.message}
                 </p>
                 <button
-                    onClick={() => { window.speechSynthesis.cancel(); onClose(); }}
+                    onClick={() => { if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch(e) {} } onClose(); }}
                     className="w-full bg-alert hover:bg-red-600 text-white py-4 px-6 rounded-2xl text-xl font-bold transition-all shadow-glow active:scale-95"
                 >
                     Acknowledge
@@ -322,12 +326,16 @@ const ConsumerDashboard = () => {
 
     const handleMarkTaken = (id) => {
         markTaken(id);
-        window.speechSynthesis.cancel(); // Stop alarm if user clicks "Got It/Taken"
+        if (window.speechSynthesis) {
+            try { window.speechSynthesis.cancel(); } catch(e) {} // Stop alarm if user clicks "Got It/Taken"
+        }
     };
 
     const handleMarkMissed = (id) => {
         markMissed(id);
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis) {
+            try { window.speechSynthesis.cancel(); } catch(e) {}
+        }
     };
 
     const getStatusBadge = (status) => {
